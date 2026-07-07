@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lista de Compras</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e3a5f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #d8d2c2;
+    font-family: 'Patrick Hand', cursive;
+  }
+
+  .notepad {
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .stack-sheet {
+    position: absolute;
+    left: 6px; right: -6px;
+    top: 0; bottom: 0;
+    background: #efe8d4;
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .stack-sheet.s1 { top: 6px; background: #ede5cf; z-index: 0; }
+  .stack-sheet.s2 { top: 11px; left: 10px; right: -10px; background: #e6ddc4; z-index: -1; }
+  .stack-sheet.s3 { top: 16px; left: 14px; right: -14px; background: #ded4b8; z-index: -2; }
+
+  .page {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #f5f0e1;
+    position: relative;
+    z-index: 1;
+    padding: 24px 20px 100px 56px;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent, transparent 37px,
+        #a8c4e0 38px, #a8c4e0 39px
+      );
+    background-position: 0 78px;
+    box-shadow: 0 0 24px rgba(0,0,0,0.15);
+    transform-origin: top center;
+  }
+
+  /* margem vermelha */
+  .page::before {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0; left: 40px;
+    width: 2px;
+    background: #d4645a;
+    opacity: 0.55;
+  }
+
+  /* espiral */
+  .spiral {
+    position: absolute;
+    left: -14px; top: 0;
+    height: 100%;
+    width: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    z-index: 3;
+  }
+  .spiral span {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #d8d2c2;
+    border: 3px solid #9c9186;
+    box-shadow: inset 0 0 0 3px #f5f0e1;
+    flex-shrink: 0;
+  }
+
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  h1 {
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: 32px;
+    color: #1e3a5f;
+    margin: 0 0 4px;
+    transform: rotate(-1deg);
+  }
+  .subtitle {
+    font-size: 16px;
+    color: #6b6456;
+    margin: 0 0 20px;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    background: transparent;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    margin-top: 0;
+  }
+
+  .clear-btn {
+    color: #d4645a;
+    border: 2px solid #d4645a;
+    transform: rotate(3deg);
+  }
+  .clear-btn:active { transform: rotate(3deg) scale(0.92); }
+
+  .share-btn {
+    color: #2d6a4f;
+    border: 2px solid #2d6a4f;
+    transform: rotate(-2deg);
+  }
+  .share-btn:active { transform: rotate(-2deg) scale(0.92); }
+
+  .page.tear-off {
+    animation: tearOffAnim 0.5s cubic-bezier(.4,0,.6,1) forwards;
+  }
+  .page.fresh {
+    animation: freshAnim 0.3s ease-out;
+  }
+
+  @keyframes tearOffAnim {
+    0% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 1;
+      clip-path: polygon(0 0,100% 0,100% 100%,0 100%);
+    }
+    16% {
+      transform: translateY(4px) rotate(-1deg);
+      clip-path: polygon(0 3%,4% 0,8% 4%,12% 1%,16% 4%,20% 0,24% 4%,28% 1%,32% 4%,36% 0,40% 4%,44% 1%,48% 4%,52% 0,56% 4%,60% 1%,64% 4%,68% 0,72% 4%,76% 1%,80% 4%,84% 0,88% 4%,92% 1%,96% 4%,100% 0,100% 100%,0 100%);
+    }
+    100% {
+      transform: translateY(-115%) rotate(-9deg) translateX(28px);
+      opacity: 0;
+      clip-path: polygon(0 3%,4% 0,8% 4%,12% 1%,16% 4%,20% 0,24% 4%,28% 1%,32% 4%,36% 0,40% 4%,44% 1%,48% 4%,52% 0,56% 4%,60% 1%,64% 4%,68% 0,72% 4%,76% 1%,80% 4%,84% 0,88% 4%,92% 1%,96% 4%,100% 0,100% 100%,0 100%);
+    }
+  }
+
+  @keyframes freshAnim {
+    0%   { transform: translateY(-14px) scale(0.97); opacity: 0.4; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .add-row input[type="text"] {
+    flex: 1;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 18px;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 2px dashed #1e3a5f;
+    background: transparent;
+    color: #1e3a5f;
+    outline: none;
+  }
+  .add-row input[type="text"]::placeholder { color: #9c9186; }
+
+  .add-row button {
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: 20px;
+    background: #1e3a5f;
+    color: #f5f0e1;
+    border: none;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    transform: rotate(-3deg);
+  }
+  .add-row button:active { transform: rotate(-3deg) scale(0.92); }
+
+  ul#list {
+    list-style: none;
+    margin: 0; padding: 0;
+  }
+
+  li.item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 39px;
+    box-sizing: border-box;
+  }
+
+  .checkbox {
+    width: 26px; height: 26px;
+    flex-shrink: 0;
+    border: 2.5px solid #1e3a5f;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .checkbox svg { width: 18px; height: 18px; display: none; }
+  .checkbox.checked svg { display: block; }
+  .checkbox.checked { border-color: #2d6a4f; }
+
+  .item-name {
+    flex: 1;
+    font-size: 20px;
+    line-height: 1;
+    color: #1e3a5f;
+    position: relative;
+    word-break: break-word;
+    display: inline-flex;
+    align-items: center;
+  }
+  .item-name .scribble {
+    position: absolute;
+    left: -3%;
+    top: 50%;
+    width: 0%;
+    height: 3px;
+    margin-top: -1.5px;
+    background: #d4645a;
+    border-radius: 2px;
+    pointer-events: none;
+    transform: rotate(-0.6deg);
+    transition: width 0.25s ease-out;
+  }
+  li.item.done .item-name .scribble { width: 106%; }
+  li.item.done .item-name { color: #8b8578; }
+
+  .price-input {
+    width: 74px;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 18px;
+    padding: 4px 6px;
+    border: none;
+    border-bottom: 2px solid #a8c4e0;
+    background: transparent;
+    color: #2d6a4f;
+    text-align: right;
+    outline: none;
+  }
+  .price-input:focus { border-bottom-color: #2d6a4f; }
+
+  .del-btn {
+    background: none;
+    border: none;
+    color: #d4645a;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+  }
+
+  .empty-msg {
+    color: #9c9186;
+    font-size: 18px;
+    margin-top: 20px;
+    font-style: italic;
+  }
+
+  .total-note {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: calc(100% - 40px);
+    max-width: 420px;
+    background: #fff9e6;
+    border: 1px solid #e0d4a8;
+    border-radius: 3px;
+    padding: 12px 18px;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.25);
+  }
+  .total-note::before {
+    content: '';
+    position: absolute;
+    top: -10px; left: 50%;
+    transform: translateX(-50%) rotate(2deg);
+    width: 60px; height: 20px;
+    background: rgba(212, 100, 90, 0.35);
+  }
+  .total-note .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'Kalam', cursive;
+  }
+  .total-note .label { font-size: 18px; color: #1e3a5f; }
+  .total-note .value { font-size: 28px; font-weight: 700; color: #2d6a4f; }
+  .total-note .sub { font-size: 13px; color: #9c9186; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="notepad">
+  <div class="stack-sheet s3"></div>
+  <div class="stack-sheet s2"></div>
+  <div class="stack-sheet s1"></div>
+  <div class="page" id="page">
+  <div class="spiral" id="spiral"></div>
+
+  <div class="header-row">
+    <div>
+      <h1>Lista de Compras</h1>
+      <p class="subtitle">marque o que já pegou e anote o preço</p>
+    </div>
+    <div class="header-actions">
+      <button id="shareBtn" class="action-btn share-btn" aria-label="Compartilhar lista">✎<br>enviar</button>
+      <button id="clearBtn" class="action-btn clear-btn" aria-label="Limpar lista">nova<br>lista</button>
+    </div>
+  </div>
+
+  <div class="add-row">
+    <input type="text" id="newItem" placeholder="ex: arroz, leite, ovos..." />
+    <button id="addBtn" aria-label="Adicionar item">+</button>
+  </div>
+
+  <ul id="list"></ul>
+  <p class="empty-msg" id="emptyMsg">Sua lista está vazia. Escreva algo acima! ✎</p>
+
+  <div class="total-note">
+    <div class="row">
+      <span class="label">Total pego:</span>
+      <span class="value" id="totalValue">R$ 0,00</span>
+    </div>
+    <div class="sub" id="countSub">0 de 0 itens</div>
+  </div>
+  </div>
+</div>
+
+<script>
+  let items = [];
+  let idCounter = 0;
+
+  const STORAGE_KEY = 'lista-compras-dados';
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, idCounter }));
+    } catch (err) {
+      // armazenamento indisponível, segue sem salvar
+    }
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.items)) items = data.items;
+      if (typeof data.idCounter === 'number') idCounter = data.idCounter;
+    } catch (err) {
+      // dados corrompidos ou indisponíveis, começa em branco
+    }
+  }
+
+  function render() {
+    const list = document.getElementById('list');
+    const emptyMsg = document.getElementById('emptyMsg');
+    list.innerHTML = '';
+
+    if (items.length === 0) {
+      emptyMsg.style.display = 'block';
+    } else {
+      emptyMsg.style.display = 'none';
+    }
+
+    let total = 0;
+    let doneCount = 0;
+
+    items.forEach(item => {
+      if (item.done) {
+        doneCount++;
+        total += parseFloat(String(item.price).replace(',', '.')) || 0;
+      }
+
+      const li = document.createElement('li');
+      li.className = 'item' + (item.done ? ' done' : '');
+
+      li.innerHTML = `
+        <div class="checkbox ${item.done ? 'checked' : ''}" data-id="${item.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2d6a4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4,13 9,18 20,6"></polyline>
+          </svg>
+        </div>
+        <span class="item-name">${item.name}<span class="scribble"></span></span>
+        <input type="text" inputmode="decimal" class="price-input" placeholder="R$"
+               value="${item.price || ''}" data-id="${item.id}" />
+        <button class="del-btn" data-id="${item.id}" aria-label="Remover">✕</button>
+      `;
+      list.appendChild(li);
+    });
+
+    document.getElementById('totalValue').textContent =
+      'R$ ' + total.toFixed(2).replace('.', ',');
+    document.getElementById('countSub').textContent =
+      `${doneCount} de ${items.length} itens`;
+
+    list.querySelectorAll('.checkbox').forEach(cb => {
+      cb.addEventListener('click', () => toggleDone(cb.dataset.id));
+    });
+    list.querySelectorAll('.price-input').forEach(inp => {
+      inp.addEventListener('input', () => setPrice(inp.dataset.id, inp.value));
+    });
+    list.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', () => removeItem(btn.dataset.id));
+    });
+
+    alignLinesToList();
+  }
+
+  function updateTotals() {
+    let total = 0;
+    let doneCount = 0;
+    items.forEach(item => {
+      if (item.done) {
+        doneCount++;
+        total += parseFloat(String(item.price).replace(',', '.')) || 0;
+      }
+    });
+    document.getElementById('totalValue').textContent =
+      'R$ ' + total.toFixed(2).replace('.', ',');
+    document.getElementById('countSub').textContent =
+      `${doneCount} de ${items.length} itens`;
+  }
+
+  function addItem() {
+    const input = document.getElementById('newItem');
+    const name = input.value.trim();
+    if (!name) return;
+    items.push({ id: String(idCounter++), name, done: false, price: '' });
+    input.value = '';
+    render();
+    saveData();
+    input.focus();
+  }
+
+  function toggleDone(id) {
+    const item = items.find(i => i.id === id);
+    if (item) item.done = !item.done;
+    render();
+    saveData();
+  }
+
+  function setPrice(id, value) {
+    const item = items.find(i => i.id === id);
+    if (item) item.price = value;
+    updateTotals();
+    saveData();
+  }
+
+  function removeItem(id) {
+    items = items.filter(i => i.id !== id);
+    render();
+    saveData();
+  }
+
+  function clearList() {
+    if (items.length === 0) return;
+    const page = document.getElementById('page');
+
+    page.classList.add('tear-off');
+    page.addEventListener('animationend', function onTearEnd(e) {
+      if (e.animationName !== 'tearOffAnim') return;
+      page.removeEventListener('animationend', onTearEnd);
+      items = [];
+      render();
+      saveData();
+      page.classList.remove('tear-off');
+      page.classList.add('fresh');
+      page.addEventListener('animationend', function onFreshEnd(e2) {
+        if (e2.animationName !== 'freshAnim') return;
+        page.removeEventListener('animationend', onFreshEnd);
+        page.classList.remove('fresh');
+      });
+    });
+  }
+
+  function buildShareText() {
+    if (items.length === 0) return 'Minha lista de compras está vazia.';
+
+    let total = 0;
+    const lines = items.map(item => {
+      const mark = item.done ? '[x]' : '[ ]';
+      const price = item.done && item.price
+        ? ` - R$ ${parseFloat(String(item.price).replace(',', '.')).toFixed(2).replace('.', ',')}`
+        : '';
+      if (item.done) total += parseFloat(String(item.price).replace(',', '.')) || 0;
+      return `${mark} ${item.name}${price}`;
+    });
+
+    let text = '🛒 Lista de Compras\n\n' + lines.join('\n');
+    if (total > 0) {
+      text += `\n\nTotal já pego: R$ ${total.toFixed(2).replace('.', ',')}`;
+    }
+    return text;
+  }
+
+  async function shareList() {
+    const text = buildShareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Lista de Compras', text });
+      } catch (err) {
+        // usuário cancelou o compartilhamento, não faz nada
+      }
+    } else if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('Lista copiada! Agora é só colar no WhatsApp ou onde quiser mandar.');
+      } catch (err) {
+        alert('Não consegui copiar automaticamente. Copie manualmente:\n\n' + text);
+      }
+    } else {
+      alert(text);
+    }
+  }
+
+  document.getElementById('shareBtn').addEventListener('click', shareList);
+  document.getElementById('addBtn').addEventListener('click', addItem);
+  document.getElementById('newItem').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addItem();
+  });
+  document.getElementById('clearBtn').addEventListener('click', clearList);
+
+  // espiral
+  const spiral = document.getElementById('spiral');
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('span');
+    spiral.appendChild(s);
+  }
+
+  function alignLinesToList() {
+    const page = document.querySelector('.page');
+    const list = document.getElementById('list');
+    const pageTop = page.getBoundingClientRect().top;
+    const listTop = list.getBoundingClientRect().top;
+    const offset = ((listTop - pageTop) % 39 + 39) % 39;
+    page.style.backgroundPosition = `0 ${offset}px`;
+  }
+
+  loadData();
+  render();
+  alignLinesToList();
+  window.addEventListener('resize', alignLinesToList);
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      // sem suporte ou sem hospedagem adequada, o app segue funcionando normalmente
+    });
+  }
+</script>
+
+</body>
+</html>
