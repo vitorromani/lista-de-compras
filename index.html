@@ -509,6 +509,49 @@
     });
   }
 
+  function encodeListForUrl(list) {
+    const compact = list.map(i => [i.name, i.done ? 1 : 0, i.price || '']);
+    const json = JSON.stringify(compact);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeListFromUrl(param) {
+    try {
+      let b64 = param.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const json = decodeURIComponent(escape(atob(b64)));
+      const compact = JSON.parse(json);
+      if (!Array.isArray(compact)) return null;
+      return compact.map(([name, done, price]) => ({
+        id: String(idCounter++),
+        name: String(name),
+        done: !!done,
+        price: price || ''
+      }));
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function checkSharedListInUrl() {
+    const params = new URLSearchParams(location.search);
+    const shared = params.get('list');
+    if (!shared) return;
+
+    const imported = decodeListFromUrl(shared);
+    if (imported && imported.length) {
+      const shouldReplace = items.length === 0 ||
+        confirm(`Você recebeu uma lista com ${imported.length} ite${imported.length > 1 ? 'ns' : 'm'}. Quer substituir sua lista atual por essa?`);
+      if (shouldReplace) {
+        items = imported;
+        saveData();
+      }
+    }
+    // limpa o link pra não reimportar se a página for recarregada
+    history.replaceState(null, '', location.pathname);
+  }
+
   function buildShareText() {
     if (items.length === 0) return 'Minha lista de compras está vazia.';
 
@@ -529,20 +572,34 @@
     return text;
   }
 
+  function buildShareUrl() {
+    if (items.length === 0) return null;
+    const encoded = encodeListForUrl(items);
+    return `${location.origin}${location.pathname}?list=${encoded}`;
+  }
+
   async function shareList() {
     const text = buildShareText();
+    const url = buildShareUrl();
+    const isHosted = location.protocol === 'https:' || location.hostname === 'localhost';
+
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Lista de Compras', text });
+        if (url && isHosted) {
+          await navigator.share({ title: 'Lista de Compras', text, url });
+        } else {
+          await navigator.share({ title: 'Lista de Compras', text });
+        }
       } catch (err) {
         // usuário cancelou o compartilhamento, não faz nada
       }
     } else if (navigator.clipboard) {
+      const full = url && isHosted ? `${text}\n\nAbrir no app: ${url}` : text;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(full);
         alert('Lista copiada! Agora é só colar no WhatsApp ou onde quiser mandar.');
       } catch (err) {
-        alert('Não consegui copiar automaticamente. Copie manualmente:\n\n' + text);
+        alert('Não consegui copiar automaticamente. Copie manualmente:\n\n' + full);
       }
     } else {
       alert(text);
@@ -573,6 +630,7 @@
   }
 
   loadData();
+  checkSharedListInUrl();
   render();
   alignLinesToList();
   window.addEventListener('resize', alignLinesToList);
