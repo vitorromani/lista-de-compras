@@ -214,13 +214,13 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     height: 39px;
     box-sizing: border-box;
   }
 
   .checkbox {
-    width: 26px; height: 26px;
+    width: 24px; height: 24px;
     flex-shrink: 0;
     border: 2.5px solid #1e3a5f;
     border-radius: 6px;
@@ -230,13 +230,14 @@
     align-items: center;
     justify-content: center;
   }
-  .checkbox svg { width: 18px; height: 18px; display: none; }
+  .checkbox svg { width: 16px; height: 16px; display: none; }
   .checkbox.checked svg { display: block; }
   .checkbox.checked { border-color: #2d6a4f; }
 
   .item-name {
     flex: 1;
-    font-size: 20px;
+    min-width: 0;
+    font-size: 19px;
     line-height: 1;
     color: #1e3a5f;
     position: relative;
@@ -260,11 +261,43 @@
   li.item.done .item-name .scribble { width: 106%; }
   li.item.done .item-name { color: #8b8578; }
 
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .qty-btn {
+    width: 20px; height: 20px;
+    flex-shrink: 0;
+    border: 1.5px solid #1e3a5f;
+    border-radius: 5px;
+    background: transparent;
+    color: #1e3a5f;
+    font-family: 'Kalam', cursive;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qty-btn:active { background: #e8e0cc; }
+  .qty-value {
+    width: 18px;
+    text-align: center;
+    font-size: 16px;
+    color: #1e3a5f;
+    flex-shrink: 0;
+  }
+
   .price-input {
-    width: 74px;
+    width: 56px;
+    flex-shrink: 0;
     font-family: 'Patrick Hand', cursive;
-    font-size: 18px;
-    padding: 4px 6px;
+    font-size: 17px;
+    padding: 4px 4px;
     border: none;
     border-bottom: 2px solid #a8c4e0;
     background: transparent;
@@ -404,7 +437,8 @@
     items.forEach(item => {
       if (item.done) {
         doneCount++;
-        total += parseFloat(String(item.price).replace(',', '.')) || 0;
+        const qty = parseInt(item.qty, 10) || 1;
+        total += (parseFloat(String(item.price).replace(',', '.')) || 0) * qty;
       }
 
       const li = document.createElement('li');
@@ -417,6 +451,11 @@
           </svg>
         </div>
         <span class="item-name">${item.name}<span class="scribble"></span></span>
+        <div class="qty-stepper">
+          <button class="qty-btn qty-minus" data-id="${item.id}" aria-label="Diminuir quantidade">－</button>
+          <span class="qty-value">${item.qty || 1}</span>
+          <button class="qty-btn qty-plus" data-id="${item.id}" aria-label="Aumentar quantidade">＋</button>
+        </div>
         <input type="text" inputmode="decimal" class="price-input" placeholder="R$"
                value="${item.price || ''}" data-id="${item.id}" />
         <button class="del-btn" data-id="${item.id}" aria-label="Remover">✕</button>
@@ -438,6 +477,12 @@
     list.querySelectorAll('.del-btn').forEach(btn => {
       btn.addEventListener('click', () => removeItem(btn.dataset.id));
     });
+    list.querySelectorAll('.qty-minus').forEach(btn => {
+      btn.addEventListener('click', () => changeQty(btn.dataset.id, -1));
+    });
+    list.querySelectorAll('.qty-plus').forEach(btn => {
+      btn.addEventListener('click', () => changeQty(btn.dataset.id, 1));
+    });
 
     alignLinesToList();
   }
@@ -448,7 +493,8 @@
     items.forEach(item => {
       if (item.done) {
         doneCount++;
-        total += parseFloat(String(item.price).replace(',', '.')) || 0;
+        const qty = parseInt(item.qty, 10) || 1;
+        total += (parseFloat(String(item.price).replace(',', '.')) || 0) * qty;
       }
     });
     document.getElementById('totalValue').textContent =
@@ -461,7 +507,7 @@
     const input = document.getElementById('newItem');
     const name = input.value.trim();
     if (!name) return;
-    items.push({ id: String(idCounter++), name, done: false, price: '' });
+    items.push({ id: String(idCounter++), name, done: false, price: '', qty: 1 });
     input.value = '';
     render();
     saveData();
@@ -479,6 +525,15 @@
     const item = items.find(i => i.id === id);
     if (item) item.price = value;
     updateTotals();
+    saveData();
+  }
+
+  function changeQty(id, delta) {
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    const current = parseInt(item.qty, 10) || 1;
+    item.qty = Math.max(1, current + delta);
+    render();
     saveData();
   }
 
@@ -510,7 +565,7 @@
   }
 
   function encodeListForUrl(list) {
-    const compact = list.map(i => [i.name, i.done ? 1 : 0, i.price || '']);
+    const compact = list.map(i => [i.name, i.done ? 1 : 0, i.price || '', i.qty || 1]);
     const json = JSON.stringify(compact);
     const b64 = btoa(unescape(encodeURIComponent(json)));
     return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -523,11 +578,12 @@
       const json = decodeURIComponent(escape(atob(b64)));
       const compact = JSON.parse(json);
       if (!Array.isArray(compact)) return null;
-      return compact.map(([name, done, price]) => ({
+      return compact.map(([name, done, price, qty]) => ({
         id: String(idCounter++),
         name: String(name),
         done: !!done,
-        price: price || ''
+        price: price || '',
+        qty: parseInt(qty, 10) || 1
       }));
     } catch (err) {
       return null;
@@ -558,11 +614,13 @@
     let total = 0;
     const lines = items.map(item => {
       const mark = item.done ? '[x]' : '[ ]';
+      const qty = parseInt(item.qty, 10) || 1;
+      const qtyLabel = qty > 1 ? ` (${qty}x)` : '';
       const price = item.done && item.price
-        ? ` - R$ ${parseFloat(String(item.price).replace(',', '.')).toFixed(2).replace('.', ',')}`
+        ? ` - R$ ${(parseFloat(String(item.price).replace(',', '.')) * qty).toFixed(2).replace('.', ',')}`
         : '';
-      if (item.done) total += parseFloat(String(item.price).replace(',', '.')) || 0;
-      return `${mark} ${item.name}${price}`;
+      if (item.done) total += (parseFloat(String(item.price).replace(',', '.')) || 0) * qty;
+      return `${mark} ${item.name}${qtyLabel}${price}`;
     });
 
     let text = '🛒 Lista de Compras\n\n' + lines.join('\n');
